@@ -1,3 +1,4 @@
+import {thaiDay} from "@/lib/dates"
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -12,10 +13,7 @@ export async function GET() {
     include: { hotels: true },
   });
 
-  const joinedYear =
-    app?.signedAt?.getFullYear() ??
-    app?.createdAt?.getFullYear() ??
-    new Date().getFullYear();
+  const joinedYear=Number(thaiDay(app?.signedAt??app?.createdAt??new Date()).slice(0,4))
 
   return NextResponse.json({ hotels: app?.hotels || [], joinedYear });
 }

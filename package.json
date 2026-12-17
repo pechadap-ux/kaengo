@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:catalog": "tsx prisma/catalog.ts",
+    "db:seed": "tsx prisma/seed.ts && npm run db:catalog"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -20,7 +21,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.3",
-    "@prisma/client": "^6.6.0"
+    "@prisma/client": "^6.6.0",
+    "undici": "7.30.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.4",

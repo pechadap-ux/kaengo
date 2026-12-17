@@ -1,3 +1,4 @@
+import "./workspace.css"
 import type { Metadata } from "next";
 import { Noto_Sans_Thai, Prompt } from "next/font/google";
 import "./globals.css";

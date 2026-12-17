@@ -1,3 +1,4 @@
+import {thaiDay,thaiYear,validDay} from "@/lib/dates"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateOpenApi, logApiUsage } from "@/lib/api-auth";
@@ -19,13 +20,17 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const date=req.nextUrl.searchParams.get("date")
+  const year=Number(req.nextUrl.searchParams.get("year")??date?.slice(0,4)??thaiYear())
+  if(!Number.isInteger(year)||year<2000||year>2099||(date!==null&&(!validDay(date)||Number(date.slice(0,4))!==year)))return NextResponse.json({error:"ตรวจปี ค.ศ. และวันที่"},{status:400})
+  const scope={status:"PUBLISHED",startDate:{lt:new Date((year+1)+"-01-01T00:00:00+07:00")},endDate:{gte:new Date(year+"-01-01T00:00:00+07:00")}}
   const [districts, events, hotels, applications, occupancyRows] = await Promise.all([
-    prisma.district.findMany({ include: { _count: { select: { events: true, hotels: true } } } }),
-    prisma.event.findMany({ where: { status: "PUBLISHED" }, include: { district: true } }),
+    prisma.district.findMany({ include: { _count: { select: { events: {where:scope}, hotels: true } } } }),
+    prisma.event.findMany({ where: scope, include: { district: true } }),
     prisma.hotel.findMany(),
     prisma.partnerApplication.findMany({ where: { status: "ACTIVE" } }),
     prisma.hotelMonthlyOccupancy.findMany({
-      where: { year: 2026 },
+      where: { year },
       include: { hotel: { select: { id: true, name: true } } },
       orderBy: [{ hotelId: "asc" }, { month: "asc" }],
     }),
@@ -53,7 +58,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
-    tier: "GOVERNMENT",
+    year, tier: "GOVERNMENT",
     provincialSummary: {
       totalPublishedEvents: events.length,
       totalDistrictsCovered: districts.length - unservedDistricts.length,

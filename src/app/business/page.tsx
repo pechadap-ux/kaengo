@@ -1,4 +1,7 @@
 "use client";
+import {PlanNotice} from "@/components/PlanNotice"
+import {BusinessCalendar} from "@/components/BusinessCalendar"
+import {thaiYear,thaiDay} from "@/lib/dates"
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -42,7 +45,7 @@ export default function BusinessDashboardPage() {
   const [mouRequired, setMouRequired] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
   const [revealedKey, setRevealedKey] = useState("");
-  const currentYear = new Date().getFullYear();
+  const currentYear = thaiYear();
   const [hotels, setHotels] = useState<HotelItem[]>([]);
   const [joinedYear, setJoinedYear] = useState<number>(currentYear);
   const [occYear, setOccYear] = useState<number>(currentYear);
@@ -51,10 +54,11 @@ export default function BusinessDashboardPage() {
   const [occSaving, setOccSaving] = useState(false);
 
   // Event submission form
+  const [planId,setPlanId]=useState("");
   const [evTitle, setEvTitle] = useState("");
   const [evCategory, setEvCategory] = useState("");
-  const [evDate, setEvDate] = useState("2026-12-28");
-  const [evEndDate, setEvEndDate] = useState("2026-12-28");
+  const [evDate, setEvDate] = useState(()=>thaiDay());
+  const [evEndDate, setEvEndDate] = useState(()=>thaiDay());
   const [evTimeLabel, setEvTimeLabel] = useState("09.00–18.00 น.");
   const [evVenue, setEvVenue] = useState("");
   const [evDistrict, setEvDistrict] = useState("mueang-khon-kaen");
@@ -154,6 +158,7 @@ export default function BusinessDashboardPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: evTitle,
+        planId:planId.trim(),
         category: evCategory,
         startDate: evDate,
         endDate: evEndDate || evDate,
@@ -279,6 +284,7 @@ export default function BusinessDashboardPage() {
               {user.role.name}
             </span>
             <h1 className="text-2xl font-bold text-slate-900">สวัสดี, {user.fullName}</h1>
+            <a className="text-teal-700 underline" href="/planning">วางแผนธุรกิจและดูงานซ้อนใกล้โรงแรม →</a>
           </div>
           <div className="flex gap-3">
             <Link href="/partner/status" className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold hover:bg-slate-50">
@@ -290,6 +296,8 @@ export default function BusinessDashboardPage() {
           </div>
         </div>
 
+        <BusinessCalendar/>
+        <PlanNotice/>
         <div className="grid lg:grid-cols-12 gap-6">
           {/* Left: API Key Management */}
           <div className={`${canSubmitEvents ? "lg:col-span-6" : "lg:col-span-12"} bg-white rounded-3xl border border-slate-200 p-6 space-y-5`}>
@@ -438,6 +446,7 @@ export default function BusinessDashboardPage() {
             )}
 
             <form onSubmit={submitEvent} className="space-y-3">
+              <a href="/plans" className="underline">แจ้งแผนก่อนจองและรับรหัส MOU</a><input placeholder="รหัสแผนที่ผ่านตรวจและอนุญาตประกาศ" value={planId} onChange={e=>setPlanId(e.target.value)} className="w-full border p-3 rounded-xl"/>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">ชื่อกิจกรรม *</label>
                 <input required value={evTitle} onChange={(e) => setEvTitle(e.target.value)} placeholder="ชื่อกิจกรรม *" className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
@@ -495,7 +504,7 @@ export default function BusinessDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">ลิงก์ Google Maps สถานที่จัดงาน (เพื่อปักหมุดและจับคู่โรงแรมใกล้เคียง)</label>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">ลิงก์ Google Maps ที่มีพิกัดจริง สถานที่จัดงาน (เพื่อปักหมุดและจับคู่โรงแรมใกล้เคียง)</label>
                 <input value={evMapsUrl} onChange={(e) => setEvMapsUrl(e.target.value)} placeholder="https://maps.app.goo.gl/..." className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs" />
               </div>
 
@@ -590,12 +599,12 @@ export default function BusinessDashboardPage() {
                         </div>
                         <p className="font-bold text-sm text-slate-900 truncate mt-1">{ev.title}</p>
                         <p className="text-xs text-slate-500">
-                          {new Date(ev.startDate).toLocaleDateString("th-TH")} · {ev.venueName} · อ.{ev.district.nameTh}
+                          {new Date(ev.startDate).toLocaleDateString("th-TH",{timeZone:"Asia/Bangkok"})} · {ev.venueName} · อ.{ev.district.nameTh}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <button
+                      {(user.permissions.includes("*")||user.permissions.includes("events:publish"))&&(                      <button
                         type="button"
                         onClick={() => toggleMyEventPublish(ev.id, ev.status)}
                         className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
@@ -606,15 +615,16 @@ export default function BusinessDashboardPage() {
                       >
                         {ev.status === "PUBLISHED" ? "ซ่อนเป็นฉบับร่าง" : "เผยแพร่ (Public)"}
                       </button>
-                      <Link
+)}
+                      {ev.status==="PUBLISHED"?(                      <Link
                         href={`/events/${ev.slug}`}
                         className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50"
                       >
                         ดูหน้างาน
-                      </Link>
+                      </Link>):<span className="text-xs">รอผู้ดูแลอนุมัติ</span>}
                       <button
                         type="button"
-                        onClick={() => deleteMyEvent(ev.id)}
+                        disabled={ev.status!=="DRAFT"&&!user.permissions.includes("*")} onClick={() => deleteMyEvent(ev.id)}
                         className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -632,7 +642,7 @@ export default function BusinessDashboardPage() {
           <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <BedDouble className="w-5 h-5 text-emerald-600" />
-              จัดการข้อมูล Partner Hotel (อัปเดตแล้วแสดงผลทันทีพร้อมลิงก์ Google Maps)
+              จัดการข้อมูล Partner Hotel (อัปเดตแล้วแสดงผลทันทีพร้อมลิงก์ Google Maps ที่มีพิกัดจริง)
             </h2>
             <div className="grid md:grid-cols-2 gap-4">
               {hotels.map((h, idx) => (
@@ -674,7 +684,7 @@ export default function BusinessDashboardPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-500">ลิงก์ Google Maps</label>
+                    <label className="text-[11px] text-slate-500">ลิงก์ Google Maps ที่มีพิกัดจริง</label>
                     <input
                       value={h.googleMapsUrl}
                       onChange={(e) => {

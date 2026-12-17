@@ -94,7 +94,8 @@ async function main() {
   }
 
   // 2. Seed Demo Users
-  const defaultPass = await bcrypt.hash("kkisnow123", 10);
+  if (!process.env.DEMO_PASSWORD || process.env.DEMO_PASSWORD.length < 16) throw Error("Set DEMO_PASSWORD");
+  const defaultPass = await bcrypt.hash(process.env.DEMO_PASSWORD, 10);
   const usersData = [
     {
       fullName: "ดร.สมชาย ผู้ดูแลระบบ (Super Admin)",
@@ -729,15 +730,15 @@ async function main() {
   }
 
   // 8. Seed Demo Open API Keys (Private & Government)
-  const demoPrivateRaw = "kk_prv_demo_private_organizer_key_2026";
-  const demoGovRaw = "kk_gov_demo_government_khonkaen_key_2026";
+  const demoPrivateRaw = "kk_prv_" + crypto.randomBytes(32).toString("hex");
+  const demoGovRaw = "kk_gov_" + crypto.randomBytes(32).toString("hex");
 
   await prisma.apiKey.upsert({
     where: { keyHash: hashKey(demoPrivateRaw) },
     update: {},
     create: {
       name: "Isan Creative Analytics Key (Demo)",
-      keyPrefix: "kk_prv_demo_pr...",
+      keyPrefix: demoPrivateRaw.slice(0, 12),
       keyHash: hashKey(demoPrivateRaw),
       tier: "PRIVATE",
       scopesJson: JSON.stringify(["events:read", "hotels:nearby", "analytics:density"]),
@@ -751,7 +752,7 @@ async function main() {
     update: {},
     create: {
       name: "Khon Kaen Gov Provincial Data Key (Demo)",
-      keyPrefix: "kk_gov_demo_go...",
+      keyPrefix: demoGovRaw.slice(0, 12),
       keyHash: hashKey(demoGovRaw),
       tier: "GOVERNMENT",
       scopesJson: JSON.stringify(["events:read", "hotels:nearby", "analytics:density", "analytics:government", "export:csv"]),

@@ -230,3 +230,66 @@ model ApiUsageLog {
   statusCode Int
   createdAt  DateTime @default(now())
 }
+
+model Intake {
+  id String @id
+  source String
+  url String
+  raw String
+  parsed String
+  status String @default("WAITING")
+  firstSeen DateTime @default(now())
+  lastSeen DateTime @default(now())
+  reviewer String?
+  decisionAt DateTime?
+  note String?
+  eventId String?
+  @@index([status, firstSeen])
+}
+
+model CollectionRun {
+  id String @id @default(cuid())
+  source String
+  started DateTime @default(now())
+  finished DateTime?
+  received Int @default(0)
+  added Int @default(0)
+  message String @default("กำลังดึงข้อมูล")
+}
+
+model Venue {
+  slug String @id
+  name String
+  aliases String[]
+  districtSlug String
+  lat Float
+  lng Float
+  reference String
+  updatedAt DateTime @updatedAt
+}
+
+model CityPlan {
+  id String @id @default(cuid())
+  partnerId String
+  project String
+  category String
+  district String
+  venue String
+  start String
+  end String
+  opens String
+  closes String
+  expected Int
+  peak Int?
+  actual Int?
+  stage String
+  disclosure String
+  reviewed Boolean @default(false)
+  eventId String? @unique
+  revision Int @default(1)
+  history Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([partnerId,project,start])
+  @@index([start,end])
+}

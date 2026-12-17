@@ -1,3 +1,4 @@
+import {thaiYear} from "@/lib/dates"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,7 +8,8 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const hotelId = req.nextUrl.searchParams.get("hotelId");
-  const year = Number(req.nextUrl.searchParams.get("year") || 2026);
+  const year = Number(req.nextUrl.searchParams.get("year") ?? thaiYear());
+  if(!Number.isInteger(year)||year<2000||year>2099)return NextResponse.json({error:"ตรวจปี"},{status:400})
   if (!hotelId) return NextResponse.json({ error: "Missing hotelId" }, { status: 400 });
 
   const rows = await prisma.hotelMonthlyOccupancy.findMany({
@@ -23,7 +25,7 @@ export async function PUT(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { hotelId, year, months } = await req.json();
-  if (!hotelId || !year || !Array.isArray(months)) {
+  if (!hotelId || !/^20\d{2}$/.test(String(year)) || !Array.isArray(months)) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 

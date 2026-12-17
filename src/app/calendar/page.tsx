@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/Navbar";
 import { Calendar, MapPin, Clock, ArrowRight } from "lucide-react";
 
-export const revalidate = 60;
+export const dynamic="force-dynamic";
 
 const THAI_MONTHS = [
   "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
@@ -36,7 +36,7 @@ export default async function CalendarPage() {
 
         <div className="space-y-4">
           {events.map((ev) => {
-            const d = ev.startDate;
+            const d = new Date(+ev.startDate+25200000);
             return (
               <Link
                 key={ev.id}
@@ -44,12 +44,12 @@ export default async function CalendarPage() {
                 className="group bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-5 hover:border-amber-400 hover:shadow-sm transition"
               >
                 <div className="w-16 py-2 rounded-2xl bg-slate-900 text-white flex flex-col items-center justify-center shrink-0">
-                  <span className="text-xl font-bold leading-none">{d.getDate()}</span>
+                  <span className="text-xl font-bold leading-none">{d.getUTCDate()}</span>
                   <span className="text-xs text-amber-400 font-medium mt-1 leading-none">
-                    {THAI_MONTHS[d.getMonth()]}
+                    {THAI_MONTHS[d.getUTCMonth()]}
                   </span>
                   <span className="text-[10px] text-slate-300 font-medium mt-1 leading-none">
-                    {d.getFullYear() + 543}
+                    {d.getUTCFullYear() + 543}
                   </span>
                 </div>
 

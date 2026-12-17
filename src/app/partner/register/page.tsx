@@ -623,6 +623,7 @@ export default function PartnerRegisterPage() {
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
                     <p className="text-xs font-bold text-slate-800">{activeConfig.mouTermsTitle}</p>
                     <p className="text-xs text-slate-600 leading-relaxed">{activeConfig.mouTermsText}</p>
+                    <p className="text-sm text-slate-800 leading-relaxed">แนวทางทดลองสำหรับผู้จัดและสถานที่ ให้แจ้งแผนเมื่อเริ่มเลือกวัน ก่อนยืนยันจองหรือประกาศ แล้วแต่ขั้นใดถึงก่อน ยืนยันเมื่อจอง อัปเดตยอดก่อนงาน 7 วัน และรายงานผลภายใน 7 วันหลังงาน ผู้จัดกำหนดสิทธิ์เปิดเผยได้ในแต่ละแผน <a href="/plans" target="_blank" className="underline">ดูขั้นตอน</a></p>
                     <label className="flex items-start gap-2.5 text-xs text-slate-800 font-semibold pt-1 cursor-pointer">
                       <input type="checkbox" checked={mouAccepted} onChange={(e) => setMouAccepted(e.target.checked)} className="mt-0.5" />
                       <span>ข้าพเจ้ายอมรับข้อตกลง MOU ข้างต้นและยืนยันว่าข้อมูลทั้งหมดเป็นความจริง</span>

@@ -15,27 +15,14 @@ import {
   Navigation,
 } from "lucide-react";
 
-export const revalidate = 60;
+export const dynamic="force-dynamic";
 
 const THAI_MONTHS = [
   "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
   "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
 ];
 
-function formatThaiDateRange(start: Date, end: Date) {
-  const sDay = start.getDate();
-  const eDay = end.getDate();
-  const sMonth = THAI_MONTHS[start.getMonth()];
-  const yearBe = start.getFullYear() + 543;
-  if (start.toDateString() === end.toDateString()) {
-    return `${sDay} ${sMonth} ${yearBe}`;
-  }
-  if (start.getMonth() === end.getMonth()) {
-    return `${sDay}–${eDay} ${sMonth} ${yearBe}`;
-  }
-  return `${sDay} ${sMonth} – ${eDay} ${THAI_MONTHS[end.getMonth()]} ${yearBe}`;
-}
-
+import {dateRange as formatThaiDateRange} from "@/lib/dates"
 export default async function EventDetailPage({
   params,
 }: {
@@ -52,6 +39,7 @@ export default async function EventDetailPage({
 
   const event = await prisma.event.findFirst({
     where: {
+      status: "PUBLISHED",
       OR: [
         { slug: decodedId },
         { slug: id },

@@ -1,4 +1,5 @@
 "use client";
+import {thaiDay} from "@/lib/dates"
 
 import React, { useEffect, useState } from "react";
 import { AdminShell } from "@/components/AdminShell";
@@ -52,25 +53,7 @@ interface EventRow {
 export default function AdminEventsPage() {
   const [tab, setTab] = useState<"import" | "duplicates" | "manage">("duplicates");
   const [importUrl, setImportUrl] = useState("");
-  const [maxPages, setMaxPages] = useState(5);
-  const [bulkJson, setBulkJson] = useState(
-    JSON.stringify(
-      [
-        {
-          title: "งานเทศกาลไหมนานาชาติ และผูกเสี่ยว ขอนแก่น 2569",
-          category: "เทศกาล",
-          startDate: "2026-12-15",
-          endDate: "2026-12-26",
-          venueName: "สนามหน้าศาลากลางขอนแก่น",
-          districtSlug: "mueang-khon-kaen",
-          sourceName: "AllThaiEvent",
-          sourceUrl: "https://allthaievent.com/event/50100/",
-        },
-      ],
-      null,
-      2
-    )
-  );
+  const [bulkJson,setBulkJson]=useState("[]");
   const [importResult, setImportResult] = useState<string>("");
   const [importing, setImporting] = useState(false);
 
@@ -98,19 +81,19 @@ export default function AdminEventsPage() {
   const runUrlImport = async () => {
     setImporting(true);
     setImportResult("");
-    const res = await fetch("/api/admin/import", {
+    try { const res = await fetch("/api/admin/import", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "url",
         url: importUrl,
-        maxPages,
+
       }),
     });
     const data = await res.json();
-    setImporting(false);
+
     setImportResult(JSON.stringify(data, null, 2));
-    loadAll();
+    loadAll(); } catch { setImportResult("ตรวจประวัติการดึงอีกครั้ง") } finally { setImporting(false) }
   };
 
   const runBulkImport = async () => {
@@ -138,11 +121,12 @@ export default function AdminEventsPage() {
     action: "MERGE" | "KEEP_SEPARATE" | "REJECT",
     useIncomingPoster = false
   ) => {
-    await fetch("/api/admin/duplicates", {
+    const result=await fetch("/api/admin/duplicates", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ candidateId, action, useIncomingPoster }),
     });
+    if(!result.ok)alert("ตรวจสอบสิทธิ์และลองอีกครั้ง"); else if(action==="KEEP_SEPARATE") alert("ส่งเข้าหน้าตรวจก่อนเผยแพร่แล้ว")
     loadAll();
   };
 
@@ -171,7 +155,7 @@ export default function AdminEventsPage() {
   };
 
   return (
-    <AdminShell>
+    <AdminShell><a className="block rounded-2xl bg-teal-800 p-5 text-white font-bold mb-4" href="/admin/review">ตรวจข้อมูลก่อนเผยแพร่ · ประวัติการดึง · วันซ้อน →</a>
       {/* Tabs */}
       <div className="bg-white rounded-2xl border border-slate-200 p-2 flex flex-wrap gap-2">
         <button
@@ -192,7 +176,7 @@ export default function AdminEventsPage() {
           }`}
         >
           <Globe className="w-4 h-4 text-sky-400" />
-          ดึงข้อมูลจากเว็บอื่น (Metadata & รูปภาพ)
+          นำเข้าแหล่งข้อมูล
         </button>
         <button
           type="button"
@@ -284,27 +268,10 @@ export default function AdminEventsPage() {
       {tab === "import" && (
         <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-6">
           <div className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900">1. ดึงข้อมูลจาก URL เว็บอื่น (เฉพาะ Metadata + ดึงรูปโปสเตอร์มาเก็บ Local)</h2>
-            <p className="text-xs text-slate-500">
-              ระบบจะดึงเฉพาะชื่อ วันเวลา สถานที่ สรุปย่อ และรูปภาพโปสเตอร์ พร้อมแนบลิงก์เครดิตกลับไปยังเว็บต้นทาง (Win-Win) และตรวจซ้ำอัตโนมัติ
-            </p>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                value={importUrl}
-                onChange={(e) => setImportUrl(e.target.value)}
-                placeholder="วางลิงก์เว็บกิจกรรม หรือลิงก์ JSON API ช่องเดียวจบ (ระบบแยก Type ให้อัตโนมัติ)"
-                className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm"
-              />
-              <select
-                value={maxPages}
-                onChange={(e) => setMaxPages(Number(e.target.value))}
-                className="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
-              >
-                <option value={1}>ดึง 1 หน้า</option>
-                <option value={5}>ไล่ดึงสูงสุด 5 หน้า (แนะนำ)</option>
-                <option value={10}>ไล่ดึงสูงสุด 10 หน้า</option>
-                <option value={15}>ไล่ดึงสูงสุด 15 หน้า</option>
-              </select>
+            <h2 className="text-lg font-bold text-slate-900">1. เลือกแหล่งข้อมูล</h2>
+<p>นำเข้าหน้ารวมล่าสุดเพื่อรอตรวจสอบ รายการใหม่จะยังไม่เผยแพร่</p>
+<div className="flex gap-2"><select className="border rounded p-2" value={importUrl} onChange={e=>setImportUrl(e.target.value)}>
+<option value="">เลือกเว็บไซต์</option><option value="https://kice-center.com/upcoming-event/">KICE</option><option value="https://www.khonkaenlink.info/events/">ขอนแก่นลิงก์</option></select>
               <button
                 type="button"
                 disabled={importing || !importUrl}
@@ -456,7 +423,7 @@ export default function AdminEventsPage() {
                 <label className="block text-xs font-semibold text-slate-600 mb-1">วันเริ่มต้น</label>
                 <input
                   type="date"
-                  value={editingEvent.startDate ? editingEvent.startDate.slice(0, 10) : ""}
+                  value={editingEvent.startDate ? thaiDay(editingEvent.startDate) : ""}
                   onChange={(e) => setEditingEvent({ ...editingEvent, startDate: e.target.value })}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200"
                 />
@@ -466,7 +433,7 @@ export default function AdminEventsPage() {
                 <label className="block text-xs font-semibold text-slate-600 mb-1">วันสิ้นสุด</label>
                 <input
                   type="date"
-                  value={editingEvent.endDate ? editingEvent.endDate.slice(0, 10) : ""}
+                  value={editingEvent.endDate ? thaiDay(editingEvent.endDate) : ""}
                   onChange={(e) => setEditingEvent({ ...editingEvent, endDate: e.target.value })}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200"
                 />

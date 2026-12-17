@@ -1,3 +1,4 @@
+import {thaiDay,thaiYear,validDay} from "@/lib/dates"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateOpenApi, logApiUsage } from "@/lib/api-auth";
@@ -23,13 +24,17 @@ export async function GET(req: NextRequest) {
   const checkDate = sp.get("date"); // optional YYYY-MM-DD conflict check
   const checkDistrict = sp.get("district");
 
+  const date=req.nextUrl.searchParams.get("date")
+  const year=Number(req.nextUrl.searchParams.get("year")??date?.slice(0,4)??thaiYear())
+  if(!Number.isInteger(year)||year<2000||year>2099||(date!==null&&(!validDay(date)||Number(date.slice(0,4))!==year)))return NextResponse.json({error:"ตรวจปี ค.ศ. และวันที่"},{status:400})
+  const scope={status:"PUBLISHED",startDate:{lt:new Date((year+1)+"-01-01T00:00:00+07:00")},endDate:{gte:new Date(year+"-01-01T00:00:00+07:00")}}
   const [events, occupancyRows] = await Promise.all([
     prisma.event.findMany({
-      where: { status: "PUBLISHED" },
+      where: scope,
       include: { district: true },
     }),
     prisma.hotelMonthlyOccupancy.findMany({
-      where: { year: 2026 },
+      where: { year },
     }),
   ]);
 
@@ -69,8 +74,8 @@ export async function GET(req: NextRequest) {
     const target = new Date(checkDate).getTime();
     conflicts = events
       .filter((ev) => {
-        const s = new Date(ev.startDate.toISOString().slice(0, 10)).getTime();
-        const e = new Date(ev.endDate.toISOString().slice(0, 10)).getTime();
+        const s = new Date(thaiDay(ev.startDate)).getTime();
+        const e = new Date(thaiDay(ev.endDate)).getTime();
         const dateMatch = target >= s && target <= e;
         const distMatch = !checkDistrict || ev.district.slug === checkDistrict;
         return dateMatch && distMatch;
@@ -87,7 +92,7 @@ export async function GET(req: NextRequest) {
   await logApiUsage(ctx.apiKeyId, "/api/v1/analytics/density", "GET", 200);
 
   return NextResponse.json({
-    tier: ctx.tier,
+    year, tier: ctx.tier,
     totalEvents: events.length,
     byDistrict: Object.values(byDistrict),
     byCategory,

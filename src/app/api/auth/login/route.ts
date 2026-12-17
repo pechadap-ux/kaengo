@@ -5,7 +5,7 @@ import { verifyPassword, setSessionCookie } from "@/lib/auth";
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
-    if (!email || !password) {
+    if (!email || !password || password === "kkisnow123") {
       return NextResponse.json({ error: "กรุณากรอกอีเมลและรหัสผ่าน" }, { status: 400 });
     }
 

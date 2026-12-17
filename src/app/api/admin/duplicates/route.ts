@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
-import { getFallbackPoster } from "@/lib/importer";
+import {run} from "@/lib/intake";
 
 export async function GET() {
   try {
@@ -42,6 +42,9 @@ export async function POST(req: NextRequest) {
   const incoming = JSON.parse(candidate.incomingDataJson);
 
   if (action === "MERGE") {
+    if(candidate.matchedEvent.status==="PUBLISHED"){
+      try{await requirePermission("events:publish")}catch{return NextResponse.json({error:"ต้องมีสิทธิ์เผยแพร่"},{status:403})}
+    }
     await prisma.eventSource.create({
       data: {
         eventId: candidate.matchedEventId,
@@ -61,31 +64,8 @@ export async function POST(req: NextRequest) {
       data: { status: "MERGED", resolvedById: admin.id, resolvedAt: new Date() },
     });
   } else if (action === "KEEP_SEPARATE") {
-    const district = await prisma.district.findUnique({
-      where: { slug: incoming.districtSlug || "mueang-khon-kaen" },
-    });
-    if (district) {
-      await prisma.event.create({
-        data: {
-          slug: `${incoming.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 40)}-${Date.now().toString(36)}`,
-          title: incoming.title,
-          description: incoming.description || incoming.title,
-          category: incoming.category || "เทศกาล",
-          startDate: new Date(incoming.startDate || "2026-12-25"),
-          endDate: new Date(incoming.endDate || incoming.startDate || "2026-12-25"),
-          timeLabel: incoming.timeLabel || "09.00–18.00 น.",
-          isFree: incoming.isFree ?? true,
-          venueName: incoming.venueName || "จังหวัดขอนแก่น",
-          districtId: district.id,
-          lat: district.lat,
-          lng: district.lng,
-          posterUrl: incoming.posterUrl || "",
-          primarySourceName: incoming.sourceName || "KKisNow",
-          primarySourceUrl: incoming.sourceUrl || null,
-          createdById: admin.id,
-        },
-      });
-    }
+    const result = await run("JSON", [incoming])
+    if(!result.received)return NextResponse.json({error:"ส่งเข้าคิวตรวจไม่สำเร็จ"},{status:500})
     await prisma.duplicateCandidate.update({
       where: { id: candidate.id },
       data: { status: "KEPT_SEPARATE", resolvedById: admin.id, resolvedAt: new Date() },

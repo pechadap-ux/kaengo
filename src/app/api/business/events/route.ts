@@ -1,3 +1,4 @@
+import {canPublishLinked} from "@/lib/plan-publication"
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -42,9 +43,12 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  if(!isSuperAdmin&&!user.permissions.includes("events:publish"))return NextResponse.json({error:"ต้องให้ผู้มีสิทธิ์อนุมัติการเผยแพร่"},{status:403})
+  if(!["DRAFT","PUBLISHED"].includes(body.status))return NextResponse.json({error:"สถานะไม่ถูกต้อง"},{status:400})
   const nextStatus =
     body.status === "PUBLISHED" || body.status === "DRAFT" ? body.status : existing.status;
 
+  if(nextStatus==="PUBLISHED"&&!await canPublishLinked(existing.id,existing.startDate,existing.endDate,existing.districtId))return NextResponse.json({error:"ตรวจสิทธิ์เผยแพร่และวันในแผน MOU อีกครั้ง"},{status:409})
   const updated = await prisma.event.update({
     where: { id },
     data: { status: nextStatus },
@@ -74,7 +78,8 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  await prisma.event.delete({ where: { id } });
+  if(!isSuperAdmin&&existing.status!=="DRAFT")return NextResponse.json({error:"ลบได้เฉพาะฉบับร่าง"},{status:403})
+  await prisma.event.delete({ where: { id, ...(!isSuperAdmin?{status:"DRAFT"}:{}) } });
   revalidatePath("/");
   revalidatePath("/calendar");
 
