@@ -7,7 +7,8 @@ import { parsePermissions, hasPermission } from "./permissions";
 const SESSION_COOKIE = "kkisnow_session";
 
 function getSecret() {
-  const secret = process.env.JWT_SECRET || "kkisnow-khonkaen-event-hub-secret-2026";
+  const secret=process.env.JWT_SECRET;
+  if(!secret || secret.length<32) throw Error("Set JWT_SECRET (32+ characters)");
   return new TextEncoder().encode(secret);
 }
 

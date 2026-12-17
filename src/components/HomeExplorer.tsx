@@ -1,4 +1,5 @@
 "use client";
+import {thaiDay,monthList,matchesDay} from "@/lib/dates"
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -45,11 +46,14 @@ const THAI_MONTHS_SHORT = [
 ];
 
 function formatShortDate(iso: string) {
-  const d = new Date(iso);
-  return `${d.getDate()} ${THAI_MONTHS_SHORT[d.getMonth()]}`;
+  const d = new Date(thaiDay(iso));
+  return `${d.getUTCDate()} ${THAI_MONTHS_SHORT[d.getUTCMonth()]}`;
 }
 
 export function HomeExplorer({ events, districts }: HomeExplorerProps) {
+  const [month,setMonth]=useState("")
+  const [today,setToday]=useState(()=>thaiDay())
+  React.useEffect(()=>{const timer=setInterval(()=>setToday(thaiDay()),30000);return ()=>clearInterval(timer)},[])
   const [query, setQuery] = useState("");
   const [districtSlug, setDistrictSlug] = useState("");
   const [category, setCategory] = useState("");
@@ -71,10 +75,10 @@ export function HomeExplorer({ events, districts }: HomeExplorerProps) {
     [events]
   );
 
-  const filteredEvents = useMemo(() => {
+  const matching = useMemo(() => {
     return events.filter((ev) => {
       if (query.trim()) {
-        const q = query.toLowerCase();
+        const q = query.trim().toLowerCase();
         const hit =
           ev.title.toLowerCase().includes(q) ||
           ev.venueName.toLowerCase().includes(q) ||
@@ -82,46 +86,35 @@ export function HomeExplorer({ events, districts }: HomeExplorerProps) {
           ev.category.toLowerCase().includes(q);
         if (!hit) return false;
       }
-      if (districtSlug && ev.district.slug !== districtSlug) return false;
+
       if (category && ev.category !== category) return false;
       if (quickFilter === "free" && !ev.isFree) return false;
-      if (quickFilter === "weekend") {
-        const day = new Date(ev.startDate).getDay();
-        const endDay = new Date(ev.endDate).getDay();
-        if (![0, 5, 6].includes(day) && ![0, 5, 6].includes(endDay)) return false;
-      }
-      if (quickFilter === "today") {
-        const now = new Date("2026-12-15T12:00:00+07:00").getTime();
-        const s = new Date(ev.startDate).getTime();
-        const e = new Date(ev.endDate).getTime();
-        if (now < s - 86400000 || now > e + 86400000) return false;
-      }
-      return true;
+      return thaiDay(ev.endDate)>=today && matchesDay(ev.startDate,ev.endDate,today,quickFilter,month)
     });
-  }, [events, query, districtSlug, category, quickFilter]);
-
+  }, [events,query,category,quickFilter,month,today]);
+  const filteredEvents=useMemo(()=>matching.filter(e=>!districtSlug||e.district.slug===districtSlug),[matching,districtSlug])
   const districtCounts: DistrictCount[] = useMemo(() => {
     return districts.map((d) => ({
       ...d,
-      count: events.filter((ev) => ev.district.slug === d.slug).length,
+      count: matching.filter((ev) => ev.district.slug === d.slug).length,
     }));
-  }, [districts, events]);
+  }, [districts, matching]);
 
-  const hasActiveFilter = Boolean(query || districtSlug || category || quickFilter);
+  const hasActiveFilter = Boolean(month || query || districtSlug || category || quickFilter);
 
   const displayRecommended = useMemo(() => {
     if (hasActiveFilter) {
       return filteredEvents;
     }
-    const featured = filteredEvents.filter((e) => e.isFeatured);
-    const rest = filteredEvents.filter((e) => !e.isFeatured);
+    const featured = filteredEvents.filter((e) => e.isFeatured || e.slug.startsWith("kk-")).sort((a,b)=>Number(b.slug.startsWith("kk-"))-Number(a.slug.startsWith("kk-")));
+    const rest = filteredEvents.filter((e) => !featured.includes(e));
     return [...featured, ...rest].slice(0, 6);
   }, [filteredEvents, hasActiveFilter]);
 
   const renderCard = (ev: EventCardItem) => (
     <Link
       key={ev.id}
-      href={`/events/${ev.slug}`}
+      data-event-id={ev.id} href={`/events/${ev.slug}`}
       className="group block bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm hover:shadow-md hover:border-amber-300 transition"
     >
       <div className="relative aspect-[16/10] bg-slate-50 overflow-hidden">
@@ -225,7 +218,7 @@ export function HomeExplorer({ events, districts }: HomeExplorerProps) {
                   onChange={(e) => setDistrictSlug(e.target.value)}
                   className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-xs"
                 >
-                  <option value="">ทุกอำเภอ ({events.length} กิจกรรม)</option>
+                  <option value="">ทุกอำเภอ ({matching.length} กิจกรรม)</option>
                   {districtCounts.map((d) => (
                     <option key={d.id} value={d.slug}>
                       อำเภอ{d.nameTh} ({d.count})
@@ -239,11 +232,12 @@ export function HomeExplorer({ events, districts }: HomeExplorerProps) {
                 <div className="relative">
                   <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                   <select
-                    defaultValue="2026-12"
+                    aria-label="เดือนที่จัดงาน" value={month} onChange={e=>{setMonth(e.target.value);setQuickFilter("")}}
                     className="w-full pl-10 pr-3 py-3 rounded-2xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                   >
-                    <option value="2026-12">ธันวาคม 2569</option>
-                    <option value="all">ทุกช่วงเวลา</option>
+                    
+                    <option value="">ทุกช่วงเวลา</option>
+                    {monthList(today,events).map(m=><option key={m} value={m}>{new Date(m+'-01').toLocaleDateString('th-TH',{month:'long',year:'numeric',timeZone:'Asia/Bangkok'})}</option>)}
                   </select>
                 </div>
 
@@ -276,9 +270,7 @@ export function HomeExplorer({ events, districts }: HomeExplorerProps) {
                   <button
                     key={pill.key}
                     type="button"
-                    onClick={() =>
-                      setQuickFilter(active ? "" : (pill.key as "today" | "weekend" | "free"))
-                    }
+                    onClick={()=>{setMonth("");setQuickFilter(active?"":pill.key as "today"|"weekend"|"free")}}
                     className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition ${
                       active
                         ? "bg-slate-900 text-white border-slate-900"
@@ -289,11 +281,11 @@ export function HomeExplorer({ events, districts }: HomeExplorerProps) {
                   </button>
                 );
               })}
-              {(query || districtSlug || category || quickFilter) && (
+              {(month || query || districtSlug || category || quickFilter) && (
                 <button
                   type="button"
                   onClick={() => {
-                    setQuery("");
+                    setQuery("");setMonth("");
                     setDistrictSlug("");
                     setCategory("");
                     setQuickFilter("");

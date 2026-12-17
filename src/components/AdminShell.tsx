@@ -16,6 +16,7 @@ import {
 const ADMIN_LINKS = [
   { href: "/admin", label: "Dashboard ภาพรวม", icon: LayoutDashboard, exact: true },
   { href: "/admin/mou", label: "จัดการคำขอ MOU", icon: FileCheck2 },
+  { href: "/plans", label: "ตรวจแผน MOU", icon: FileCheck2 },
   { href: "/admin/events", label: "กิจกรรม & ตรวจซ้ำ", icon: CalendarCog },
   { href: "/admin/hotels", label: "จัดการโรงแรม Partner", icon: BedDouble },
   { href: "/admin/users", label: "จัดการสมาชิก", icon: Users },

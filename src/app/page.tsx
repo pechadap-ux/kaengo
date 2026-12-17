@@ -1,14 +1,15 @@
+import {PlanNotice} from "@/components/PlanNotice"
 import React from "react";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/Navbar";
 import { HomeExplorer } from "@/components/HomeExplorer";
 
-export const revalidate = 60;
+export const dynamic="force-dynamic";
 
 export default async function HomePage() {
   const [events, districts] = await Promise.all([
     prisma.event.findMany({
-      where: { status: "PUBLISHED" },
+      where: { status: "PUBLISHED", endDate: {gte:new Date(new Date(Date.now()+7*3600000).toISOString().slice(0,10)+"T00:00:00+07:00")} },
       include: { district: true },
       orderBy: { startDate: "asc" },
     }),
@@ -48,6 +49,7 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
+      <PlanNotice home/>
       <HomeExplorer events={serializedEvents} districts={serializedDistricts} />
     </div>
   );

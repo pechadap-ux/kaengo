@@ -6,8 +6,10 @@ export interface PermissionDef {
 }
 
 export const ALL_PERMISSIONS: PermissionDef[] = [
+  {key:"plans:manage",label:"ประสานแผนลับ MOU",group:"กิจกรรม",description:"อ่านแผนภายในและอนุมัติข้อมูลล่วงหน้า"},
   { key: "events:read", label: "ดูกิจกรรมทั้งหมด", group: "กิจกรรม", description: "เข้าถึงข้อมูลกิจกรรมรวมถึง Draft" },
   { key: "events:create", label: "สร้าง/เสนอจัดกิจกรรม", group: "กิจกรรม", description: "เพิ่มกิจกรรมใหม่เข้าสู่ระบบ" },
+  { key: "events:publish", label: "อนุมัติและเผยแพร่", group: "กิจกรรม", description: "อนุมัติคิวนำเข้าและเปลี่ยนสถานะเผยแพร่" },
   { key: "events:edit", label: "แก้ไขกิจกรรม", group: "กิจกรรม", description: "แก้ไขรายละเอียดและรูปภาพกิจกรรม" },
   { key: "events:delete", label: "ลบกิจกรรม", group: "กิจกรรม", description: "ลบหรือซ่อนกิจกรรมออกจากระบบ" },
   { key: "events:import", label: "ดึงข้อมูลจากเว็บอื่น", group: "ดึงข้อมูล & ตรวจซ้ำ", description: "ใช้ URL Scraper และนำเข้า CSV/JSON" },

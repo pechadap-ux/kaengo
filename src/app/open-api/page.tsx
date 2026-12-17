@@ -1,4 +1,5 @@
 "use client";
+import {thaiDay} from "@/lib/dates"
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -10,7 +11,7 @@ const ENDPOINTS = [
     method: "GET",
     path: "/api/v1/events",
     tier: "PUBLIC / PRIVATE / GOV",
-    desc: "ดึงรายการกิจกรรมจังหวัดขอนแก่น (Public จำกัด 20 รายการ/หน้า, MOU ได้ข้อมูลพิกัด+แหล่งที่มาครบ)",
+    desc: "เลือกช่วงวันที่จัดด้วย from และ to รูปแบบ YYYY-MM-DD เวลาไทย และระบุ page เริ่มที่ 1 (Public จำกัด 20 รายการ/หน้า, MOU ได้ข้อมูลพิกัด+แหล่งที่มาครบ)",
   },
   {
     method: "GET",
@@ -20,9 +21,9 @@ const ENDPOINTS = [
   },
   {
     method: "GET",
-    path: "/api/v1/analytics/density?date=2026-12-24&district=mueang-khon-kaen",
+    path: "/api/v1/analytics/density?date="+thaiDay()+"&district=mueang-khon-kaen",
     tier: "PRIVATE / GOVERNMENT",
-    desc: "วิเคราะห์ความหนาแน่นกิจกรรมรายอำเภอ + เช็กวันจัดงานชนกัน (ต้องใช้ API Key)",
+    desc: "ระบุ year เป็น ค.ศ. หรือใช้ปีจาก date เพื่อวิเคราะห์กิจกรรมรายอำเภอ + เช็กวันจัดงานชนกัน (ต้องใช้ API Key)",
   },
   {
     method: "GET",

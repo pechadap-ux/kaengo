@@ -38,6 +38,8 @@ export function Navbar({ darkBorder = false }: { darkBorder?: boolean }) {
   const navLinks = [
     { href: "/", label: "สำรวจกิจกรรม" },
     { href: "/calendar", label: "ปฏิทิน" },
+    { href: "/planning", label: "วางแผนเมือง" },
+    {href:"/plans",label:"แจ้งแผน MOU"},
     { href: "/open-api", label: "Open API" },
   ];
 

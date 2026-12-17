@@ -4,15 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
-import { KeyRound, Mail, ArrowRight, Sparkles } from "lucide-react";
-
-const DEMO_ACCOUNTS = [
-  { label: "Super Admin (จัดการยศ/สิทธิ์/หลังบ้าน)", email: "admin@kkisnow.th", badge: "bg-slate-900 text-white" },
-  { label: "เจ้าหน้าที่ตรวจสอบ MOU", email: "mou-officer@kkisnow.th", badge: "bg-blue-600 text-white" },
-  { label: "ผู้จัดงานเอกชน (MOU + Open API Private)", email: "organizer@kkisnow.th", badge: "bg-amber-600 text-white" },
-  { label: "หน่วยงานภาครัฐ (MOU + Open API Gov)", email: "gov@khonkaen.go.th", badge: "bg-teal-600 text-white" },
-  { label: "โรงแรมพาร์ทเนอร์ (Partner Hotel)", email: "hotel@kkisnow.th", badge: "bg-emerald-600 text-white" },
-];
+import { KeyRound, Mail, ArrowRight } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -53,7 +45,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#FAF7F0]">
       <Navbar />
-      <div className="max-w-4xl mx-auto px-4 py-12 grid md:grid-cols-2 gap-8 items-start">
+      <div className="max-w-lg mx-auto px-4 py-12 grid  gap-8 items-start">
         <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-8">
           <div className="flex items-center gap-3 mb-6">
             <img src="/images/kaengo-logo.png" alt="KAEN GO" className="h-14 w-auto object-contain" />
@@ -118,37 +110,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Quick Demo Switcher */}
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-8">
-          <div className="flex items-center gap-2 text-amber-600 font-semibold text-sm mb-2">
-            <Sparkles className="w-4 h-4" />
-            บัญชีทดสอบระบบ (Demo Accounts)
-          </div>
-          <p className="text-xs text-slate-500 mb-4">
-            คลิกเลือกบัญชีด้านล่างเพื่อเติมอีเมลและรหัสผ่าน (<code className="bg-slate-100 px-1.5 py-0.5 rounded">kkisnow123</code>) อัตโนมัติ
-          </p>
-          <div className="space-y-2.5">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                onClick={() => {
-                  setEmail(acc.email);
-                  setPassword("kkisnow123");
-                }}
-                className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition flex items-center justify-between gap-2"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">{acc.label}</p>
-                  <p className="text-xs text-slate-500">{acc.email}</p>
-                </div>
-                <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full shrink-0 ${acc.badge}`}>
-                  เลือกใช้
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
