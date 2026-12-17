@@ -11,3 +11,9 @@ next-env.d.ts
 
 .vercel
 .env*
+
+.ocr-cache/
+
+
+public/preview-images/
+!.env.example
